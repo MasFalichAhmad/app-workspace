@@ -8,6 +8,7 @@ use App\Models\Customer;
 use App\Models\ServiceOrder;
 use App\Models\ServiceType;
 use App\Models\Sparepart;
+use App\Models\User;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 
@@ -30,11 +31,12 @@ class ServiceOrderController extends Controller
      */
     public function create()
     {
-        $customers = Customer::all();
-        $serviceTypes = ServiceType::all();
-        $spareparts = Sparepart::where('stok', '>', 0)->get();
+        $customers = Customer::orderBy('nama')->get();
+        $serviceTypes = ServiceType::orderBy('nama_layanan')->get();
+        $spareparts = Sparepart::where('stok', '>', 0)->orderBy('nama_part')->get();
+        $technicians = User::whereIn('role', ['teknisi', 'admin'])->orderBy('name')->get();
 
-        return view('service-orders.create', compact('customers', 'serviceTypes', 'spareparts'));
+        return view('service-orders.create', compact('customers', 'serviceTypes', 'spareparts', 'technicians'));
     }
 
     /**
@@ -75,7 +77,7 @@ class ServiceOrderController extends Controller
         $order = ServiceOrder::create([
             'kode_servis' => 'SRV-'.date('Ymd').'-'.rand(100, 999),
             'customer_id' => $validated['customer_id'],
-            'user_id' => auth()->id(),
+            'user_id' => $request->input('user_id', auth()->id()),
             'service_type_id' => $serviceType->id,
             'nama_perangkat' => $validated['nama_perangkat'],
             'keluhan' => $validated['keluhan'],
@@ -120,9 +122,10 @@ class ServiceOrderController extends Controller
      */
     public function edit(string $id)
     {
-        $order = ServiceOrder::with(['customer', 'serviceType', 'items.sparepart'])->findOrFail($id);
+        $order = ServiceOrder::findOrFail($id);
+        $technicians = User::whereIn('role', ['teknisi', 'admin'])->orderBy('name')->get();
 
-        return view('service-orders.edit', compact('order'));
+        return view('service-orders.edit', compact('order', 'technicians'));
     }
 
     /**
@@ -133,20 +136,21 @@ class ServiceOrderController extends Controller
         $order = ServiceOrder::findOrFail($id);
 
         $validated = $request->validate([
-            'estimasi_selesai' => 'required|date|after_or_equal:tanggal_masuk',
+            'user_id' => 'required|string',
             'status' => 'required|in:diterima,dikerjakan,selesai,diambil',
+            'estimasi_selesai' => 'required|date',
             'urgensi' => 'required|integer|in:1,3,5',
             'ketersediaan_part' => 'required|integer|in:1,3,5',
         ]);
 
-        if ($validated['status'] === 'selesai' && ! $order->tanggal_selesai) {
+        if (in_array($validated['status'], ['selesai', 'diambil']) && empty($order->tanggal_selesai)) {
             $validated['tanggal_selesai'] = now()->toDateString();
         }
 
         $order->update($validated);
 
         return redirect()->route('service-orders.index')
-            ->with('success', "Transaksi {$order->kode_servis} berhasil diperbarui.");
+            ->with('success', 'Data transaksi servis berhasil diperbarui.');
     }
 
     public function tandaiSelesai(string $id)
@@ -201,5 +205,27 @@ class ServiceOrderController extends Controller
             'orders' => $body['data'] ?? [],
             'meta' => $body['meta'] ?? null,
         ]);
+    }
+    public function batalkan(string $id)
+    {
+        $order = ServiceOrder::with('items.sparepart')->findOrFail($id);
+
+        if (!in_array($order->status, ['diterima', 'dikerjakan'])) {
+            return redirect()->route('service-orders.index')
+                ->with('error', 'Transaksi yang sudah selesai, diambil, atau dibatalkan tidak dapat dibatalkan.');
+        }
+
+        foreach ($order->items as $item) {
+            if ($item->sparepart) {
+                $item->sparepart->increment('stok', $item->qty);
+            }
+        }
+
+        $order->update([
+            'status' => 'dibatalkan',
+        ]);
+
+        return redirect()->route('service-orders.index')
+            ->with('success', "Transaksi {$order->kode_servis} berhasil dibatalkan dan stok sparepart telah dikembalikan.");
     }
 }

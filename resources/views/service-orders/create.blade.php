@@ -50,6 +50,19 @@
                         </select>
                         @error('service_type_id') <div class="error">{{ $message }}</div> @enderror
                     </div>
+                    
+                    <div>
+                        <label for="user_id">Teknisi yang Mengerjakan</label>
+                        <select name="user_id" id="user_id" required>
+                            <option value="">-- Pilih Teknisi --</option>
+                            @foreach ($technicians as $tech)
+                                <option value="{{ $tech->id }}" {{ old('user_id', auth()->id()) == $tech->id ? 'selected' : '' }}>
+                                    {{ $tech->name }} ({{ ucfirst($tech->role) }})
+                                </option>
+                            @endforeach
+                        </select>
+                        @error('user_id') <div class="error">{{ $message }}</div> @enderror
+                    </div>
 
                     <div>
                         <label for="nama_perangkat">Nama Perangkat</label>

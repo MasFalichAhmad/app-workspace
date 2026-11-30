@@ -49,6 +49,16 @@
                             <option value="1" {{ old('ketersediaan_part', $order->ketersediaan_part) == 1 ? 'selected' : '' }}>Inden</option>
                         </select>
                     </div>
+                    <div>
+                        <label for="user_id">Teknisi yang Mengerjakan</label>
+                        <select name="user_id" id="user_id" required>
+                            @foreach ($technicians as $tech)
+                                <option value="{{ $tech->id }}" {{ old('user_id', $order->user_id) == $tech->id ? 'selected' : '' }}>
+                                    {{ $tech->name }} ({{ ucfirst($tech->role) }})
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
                 </div>
 
                 <div class="acts" style="margin-top:16px">

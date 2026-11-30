@@ -41,35 +41,37 @@
                                 @endforelse
                             </td>
                             <td>Rp {{ number_format($order->total_biaya, 0, ',', '.') }}</td>
-                            <td>
-                                @if ($order->status === 'diterima')
-                                    <span class="badge b-blue">Diterima</span>
-                                @elseif ($order->status === 'dikerjakan')
-                                    <span class="badge b-yellow">Dikerjakan</span>
-                                @elseif ($order->status === 'selesai')
-                                    <span class="badge b-green">Selesai</span>
-                                @else
-                                    <span class="badge b-green">Diambil</span>
-                                @endif
-                            </td>
-                            <td>
-                                <div class="acts">
-                                    <a href="{{ route('service-orders.show', $order->id) }}" class="btn">Detail</a>
-                                    <a href="{{ route('service-orders.edit', $order->id) }}" class="btn">Edit</a>
-                                    @if (in_array($order->status, ['diterima', 'dikerjakan']))
-                                        <form action="{{ route('service-orders.selesai', $order->id) }}" method="POST" class="inline">
-                                            @csrf
-                                            @method('PUT')
-                                            <button type="submit" class="btn ok">Tandai Selesai</button>
-                                        </form>
+                                <td>
+                                    @if ($order->status === 'diterima')
+                                        <span class="badge b-blue">Diterima</span>
+                                    @elseif ($order->status === 'dikerjakan')
+                                        <span class="badge b-yellow">Dikerjakan</span>
+                                    @elseif ($order->status === 'dibatalkan')
+                                        <span class="badge b-red">Dibatalkan</span>
+                                    @elseif ($order->status === 'selesai')
+                                        <span class="badge b-green">Selesai</span>
+                                    @else
+                                        <span class="badge b-green">Diambil</span>
                                     @endif
-                                    <form action="{{ route('service-orders.destroy', $order->id) }}" method="POST" class="inline" onsubmit="return confirm('Hapus transaksi ini? Stok sparepart akan dikembalikan.')">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="btn del">Hapus</button>
-                                    </form>
-                                </div>
-                            </td>
+                                </td>
+                                <td>
+                                    <div class="acts">
+                                        <a href="{{ route('service-orders.show', $order->id) }}" class="btn">Detail</a>
+                                        @if (in_array($order->status, ['diterima', 'dikerjakan']))
+                                            <a href="{{ route('service-orders.edit', $order->id) }}" class="btn">Edit</a>
+                                            <form action="{{ route('service-orders.selesai', $order->id) }}" method="POST" class="inline">
+                                                @csrf
+                                                @method('PUT')
+                                                <button type="submit" class="btn ok">Tandai Selesai</button>
+                                            </form>
+                                            <form action="{{ route('service-orders.batal', $order->id) }}" method="POST" class="inline" onsubmit="return confirm('Batalkan transaksi ini? Stok sparepart akan dikembalikan.')">
+                                                @csrf
+                                                @method('PUT')
+                                                <button type="submit" class="btn del">Batalkan</button>
+                                            </form>
+                                        @endif
+                                    </div>
+                                </td>
                         </tr>
                     @empty
                         <tr>

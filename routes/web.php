@@ -12,6 +12,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ServiceOrderController;
 use App\Http\Controllers\ServiceTypeController;
 use App\Http\Controllers\SparepartController;
+use App\Http\Controllers\TechnicianController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -34,12 +35,14 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('/service-orders/report', [ServiceOrderController::class, 'report'])->name('service-orders.report');
     Route::put('/service-orders/{id}/selesai', [ServiceOrderController::class, 'tandaiSelesai'])->name('service-orders.selesai');
+    Route::put('/service-orders/{id}/batal', [ServiceOrderController::class, 'batalkan'])->name('service-orders.batal');
     Route::resource('service-orders', ServiceOrderController::class);
 
     Route::resource('customers', CustomerController::class);
 
-    Route::middleware(['admin'])->group(function () {
-        Route::resource('service-types', ServiceTypeController::class)->except(['show']);
+    Route::middleware('admin')->group(function () {
+        Route::resource('service-types', ServiceTypeController::class);
         Route::resource('spareparts', SparepartController::class);
+        Route::resource('technicians', TechnicianController::class);
     });
 });

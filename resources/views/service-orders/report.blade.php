@@ -56,6 +56,8 @@
                                     <span class="badge b-blue">Diterima</span>
                                 @elseif ($st === 'dikerjakan')
                                     <span class="badge b-yellow">Dikerjakan</span>
+                                @elseif ($st === 'dibatalkan')
+                                    <span class="badge b-red">Dibatalkan</span>
                                 @elseif ($st === 'selesai')
                                     <span class="badge b-green">Selesai</span>
                                 @else
