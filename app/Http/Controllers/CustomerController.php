@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Customer;
 use Illuminate\Http\Request;
 
 class CustomerController extends Controller
@@ -11,7 +12,9 @@ class CustomerController extends Controller
      */
     public function index()
     {
-        //
+        $customers = Customer::orderBy('nama')->paginate(10);
+
+        return view('customers.index', compact('customers'));
     }
 
     /**
@@ -19,7 +22,7 @@ class CustomerController extends Controller
      */
     public function create()
     {
-        //
+        return view('customers.create');
     }
 
     /**
@@ -27,7 +30,21 @@ class CustomerController extends Controller
      */
     public function store(Request $request)
     {
-        //
+        $validated = $request->validate([
+            'nama' => 'required|string|max:150',
+            'no_hp' => 'required|string|max:30',
+            'email' => 'nullable|email|max:150',
+            'alamat' => 'nullable|string|max:255',
+        ], [
+            'nama.required' => 'Nama pelanggan wajib diisi.',
+            'no_hp.required' => 'Nomor HP wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+        ]);
+
+        Customer::create($validated);
+
+        return redirect()->route('customers.index')
+            ->with('success', 'Data pelanggan berhasil ditambahkan.');
     }
 
     /**
@@ -35,7 +52,7 @@ class CustomerController extends Controller
      */
     public function show(string $id)
     {
-        //
+        return redirect()->route('customers.edit', $id);
     }
 
     /**
@@ -43,7 +60,9 @@ class CustomerController extends Controller
      */
     public function edit(string $id)
     {
-        //
+        $customer = Customer::findOrFail($id);
+
+        return view('customers.edit', compact('customer'));
     }
 
     /**
@@ -51,7 +70,19 @@ class CustomerController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        //
+        $customer = Customer::findOrFail($id);
+
+        $validated = $request->validate([
+            'nama' => 'required|string|max:150',
+            'no_hp' => 'required|string|max:30',
+            'email' => 'nullable|email|max:150',
+            'alamat' => 'nullable|string|max:255',
+        ]);
+
+        $customer->update($validated);
+
+        return redirect()->route('customers.index')
+            ->with('success', 'Data pelanggan berhasil diperbarui.');
     }
 
     /**
@@ -59,6 +90,9 @@ class CustomerController extends Controller
      */
     public function destroy(string $id)
     {
-        //
+        Customer::findOrFail($id)->delete();
+
+        return redirect()->route('customers.index')
+            ->with('success', 'Data pelanggan berhasil dihapus.');
     }
 }

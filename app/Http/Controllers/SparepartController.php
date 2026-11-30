@@ -2,7 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Http\Requests\StoreSparepartRequest;
+use App\Models\Sparepart;
 
 class SparepartController extends Controller
 {
@@ -11,7 +12,9 @@ class SparepartController extends Controller
      */
     public function index()
     {
-        //
+        $spareparts = Sparepart::orderBy('kode_part')->paginate(10);
+
+        return view('spareparts.index', compact('spareparts'));
     }
 
     /**
@@ -19,15 +22,18 @@ class SparepartController extends Controller
      */
     public function create()
     {
-        //
+        return view('spareparts.create');
     }
 
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(StoreSparepartRequest $request)
     {
-        //
+        Sparepart::create($request->validated());
+
+        return redirect()->route('spareparts.index')
+            ->with('success', 'Sparepart baru berhasil ditambahkan.');
     }
 
     /**
@@ -35,7 +41,7 @@ class SparepartController extends Controller
      */
     public function show(string $id)
     {
-        //
+        return redirect()->route('spareparts.edit', $id);
     }
 
     /**
@@ -43,15 +49,21 @@ class SparepartController extends Controller
      */
     public function edit(string $id)
     {
-        //
+        $sparepart = Sparepart::findOrFail($id);
+
+        return view('spareparts.edit', compact('sparepart'));
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, string $id)
+    public function update(StoreSparepartRequest $request, string $id)
     {
-        //
+        $sparepart = Sparepart::findOrFail($id);
+        $sparepart->update($request->validated());
+
+        return redirect()->route('spareparts.index')
+            ->with('success', 'Data sparepart berhasil diperbarui.');
     }
 
     /**
@@ -59,6 +71,9 @@ class SparepartController extends Controller
      */
     public function destroy(string $id)
     {
-        //
+        Sparepart::findOrFail($id)->delete();
+
+        return redirect()->route('spareparts.index')
+            ->with('success', 'Sparepart berhasil dihapus.');
     }
 }
