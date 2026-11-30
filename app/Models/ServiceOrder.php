@@ -12,8 +12,8 @@ class ServiceOrder extends Model
     protected $fillable = [
     'kode_servis', 'customer_id', 'user_id', 'service_type_id',
     'nama_perangkat', 'keluhan', 'tanggal_masuk', 'estimasi_selesai',
-    'tanggal_selesai', 'biaya_jasa', 'total_sparepart', 'total_biaya',
-    'status', 'urgensi', 'ketersediaan_part',
+    'tanggal_selesai', 'tanggal_diambil', 'biaya_jasa', 'total_sparepart', 'total_biaya',
+    'status', 'urgensi', 'ketersediaan_part', 
     ];
     public function customer() { return $this->belongsTo(Customer::class)->withTrashed(); }
     public function user() { return $this->belongsTo(User::class)->withTrashed(); }

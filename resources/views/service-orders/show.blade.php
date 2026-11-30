@@ -4,13 +4,18 @@
 
 @section('content')
     <div class="crumb">
-        @if (in_array($order->status, ['selesai', 'diambil']))
-            <div class="alert-success">
-                Servis <strong>{{ $order->kode_servis }}</strong> telah diselesaikan oleh teknisi
-                <strong>{{ $order->user->name ?? '-' }}</strong> pada tanggal
-                <strong>{{ $order->tanggal_selesai ?? '-' }}</strong>.
-            </div>
-        @endif
+            @if ($order->status === 'selesai')
+                <div class="alert-success">
+                    Servis <strong>{{ $order->kode_servis }}</strong> telah selesai dikerjakan oleh
+                    <strong>{{ $order->user->name ?? '-' }}</strong> pada <strong>{{ $order->tanggal_selesai ?? '-' }}</strong>
+                    dan siap diserahkan ke pelanggan.
+                </div>
+            @elseif ($order->status === 'diambil')
+                <div class="alert-success">
+                    Servis <strong>{{ $order->kode_servis }}</strong> (dikerjakan oleh <strong>{{ $order->user->name ?? '-' }}</strong>)
+                    telah diserahkan ke pelanggan pada tanggal <strong>{{ $order->tanggal_diambil ?? $order->tanggal_selesai ?? '-' }}</strong>.
+                </div>
+            @endif
         <h1>Detail <b>{{ $order->kode_servis }}</b></h1>
         <div class="acts">
             <a href="{{ route('service-orders.edit', $order->id) }}" class="btn primary">Edit Status</a>

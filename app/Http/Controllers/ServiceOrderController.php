@@ -11,19 +11,71 @@ use App\Models\Sparepart;
 use App\Models\User;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use MongoDB\BSON\ObjectId;
+use MongoDB\BSON\Regex;
+use MongoDB\Laravel\Eloquent\SoftDeletes as MongoSoftDeletes;
 
 class ServiceOrderController extends Controller
 {
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $orders = ServiceOrder::with(['customer', 'user', 'serviceType', 'items.sparepart'])
-            ->orderBy('created_at', 'desc')
-            ->paginate(10);
+        $query = ServiceOrder::with(['customer', 'user', 'serviceType', 'items.sparepart']);
+
+        if ($request->filled('search')) {
+            $regex = new Regex(preg_quote(trim($request->search)), 'i');
+
+            $customerIds = $this->findMatchingIds(Customer::class, 'nama', $regex);
+            $userIds = $this->findMatchingIds(User::class, 'name', $regex);
+            $serviceTypeIds = $this->findMatchingIds(ServiceType::class, 'nama_layanan', $regex);
+
+            $query->where(function ($q) use ($regex, $customerIds, $userIds, $serviceTypeIds) {
+                $q->where('kode_servis', '=', $regex)
+                    ->orWhere('nama_perangkat', '=', $regex)
+                    ->orWhere('status', '=', $regex);
+
+                if (!empty($customerIds)) {
+                    $q->orWhereIn('customer_id', $customerIds);
+                }
+
+                if (!empty($userIds)) {
+                    $q->orWhereIn('user_id', $userIds);
+                }
+
+                if (!empty($serviceTypeIds)) {
+                    $q->orWhereIn('service_type_id', $serviceTypeIds);
+                }
+            });
+        }
+
+        $orders = $query->orderBy('created_at', 'desc')->paginate(10)->withQueryString();
 
         return view('service-orders.index', compact('orders'));
+    }
+
+    private function findMatchingIds(string $modelClass, string $column, Regex $regex): array
+    {
+        $uses = class_uses_recursive($modelClass);
+        $hasSoftDeletes = in_array(SoftDeletes::class, $uses, true)
+            || in_array(MongoSoftDeletes::class, $uses, true);
+
+        $builder = $hasSoftDeletes ? $modelClass::withTrashed() : $modelClass::query();
+
+        $ids = [];
+        foreach ($builder->where($column, '=', $regex)->get(['_id']) as $record) {
+            $strId = (string) ($record->id ?? $record->_id ?? $record->getKey());
+            if ($strId !== '') {
+                $ids[] = $strId;
+                if (preg_match('/^[a-f0-9]{24}$/i', $strId)) {
+                    $ids[] = new ObjectId($strId);
+                }
+            }
+        }
+
+        return $ids;
     }
 
     /**
@@ -161,9 +213,9 @@ class ServiceOrderController extends Controller
     {
         $order = ServiceOrder::findOrFail($id);
 
-        if ($order->status === 'dibatalkan') {
+        if (in_array($order->status, ['dibatalkan', 'diambil'])) {
             return redirect()->route('service-orders.index')
-                ->with('error', 'Transaksi yang sudah dibatalkan tidak dapat diubah.');
+                ->with('error', 'Transaksi yang sudah diambil atau dibatalkan bersifat final dan tidak dapat diubah.');
         }
 
         $isAdmin = auth()->user()->role === 'admin';
@@ -296,24 +348,32 @@ class ServiceOrderController extends Controller
 
     public function report(Request $request)
     {
-        $body = ['data' => [], 'meta' => null];
+        $baseUrl = config('services.internal_api.base_url');
+        $orders = [];
+        $meta = null;
+
+        $queryParams = array_filter([
+            'page' => $request->query('page', 1),
+            'search' => $request->query('search'),
+            'date' => $request->query('date'),
+            'month' => $request->query('month'),
+            'year' => $request->query('year'),
+        ], fn ($value) => $value !== null && $value !== '');
 
         try {
-            $response = Http::get(config('services.internal_api.base_url').'/api/service-orders', [
-                'page' => $request->query('page', 1),
-            ]);
-            if ($response->successful()) {
-                $body = $response->json();
-            }
-        } catch (ConnectionException $e) {
+            $response = Http::get($baseUrl.'/api/service-orders', $queryParams);
 
+            if ($response->successful()) {
+                $json = $response->json();
+                $orders = $json['data'] ?? [];
+                $meta = $json['meta'] ?? null;
+            }
+        } catch (\Exception $e) {
         }
 
-        return view('service-orders.report', [
-            'orders' => $body['data'] ?? [],
-            'meta' => $body['meta'] ?? null,
-        ]);
+        return view('service-orders.report', compact('orders', 'meta'));
     }
+    
     public function batalkan(string $id)
     {
         if (auth()->user()->role !== 'admin') {
@@ -338,5 +398,27 @@ class ServiceOrderController extends Controller
 
         return redirect()->route('service-orders.index')
             ->with('success', "Transaksi {$order->kode_servis} berhasil dibatalkan dan stok sparepart telah dikembalikan.");
+    }
+    public function tandaiDiambil(string $id)
+    {
+        if (auth()->user()->role !== 'admin') {
+            return redirect()->route('service-orders.index')
+                ->with('error', 'Hanya Admin yang berwenang menyerahkan perangkat dan menandai pesanan diambil.');
+        }
+
+        $order = ServiceOrder::findOrFail($id);
+
+        if ($order->status !== 'selesai') {
+            return redirect()->route('service-orders.index')
+                ->with('error', 'Hanya pesanan berstatus Selesai yang dapat ditandai sudah diambil.');
+        }
+
+        $order->update([
+            'status' => 'diambil',
+            'tanggal_diambil' => now()->toDateString(),
+        ]);
+
+        return redirect()->route('service-orders.index')
+            ->with('success', "Perangkat untuk transaksi {$order->kode_servis} telah diserahkan ke pelanggan.");
     }
 }

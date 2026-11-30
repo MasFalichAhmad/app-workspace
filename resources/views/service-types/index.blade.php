@@ -8,6 +8,20 @@
         <a href="{{ route('service-types.create') }}" class="btn primary">+ Tambah Layanan</a>
     </div>
 
+    <div class="card gap">
+        <div class="bd" style="padding:14px 16px;">
+            <form action="{{ route('service-types.index') }}" method="GET">
+                <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama layanan atau deskripsi..." style="flex:1 1 240px;">
+                    <button type="submit" class="btn primary">Cari</button>
+                    @if (request()->filled('search'))
+                        <a href="{{ route('service-types.index') }}" class="btn">Reset</a>
+                    @endif
+                </div>
+            </form>
+        </div>
+    </div>
+
     <div class="card">
         <div class="scroll">
             <table>

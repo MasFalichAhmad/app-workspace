@@ -7,6 +7,20 @@
         <h1>Data <b>Pelanggan</b></h1>
         <a href="{{ route('customers.create') }}" class="btn primary">+ Tambah Pelanggan</a>
     </div>
+    
+    <div class="card gap">
+        <div class="bd" style="padding:14px 16px;">
+            <form action="{{ route('customers.index') }}" method="GET">
+                <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama, no HP, email, atau alamat..." style="flex:1 1 240px;">
+                    <button type="submit" class="btn primary">Cari</button>
+                    @if (request()->filled('search'))
+                        <a href="{{ route('customers.index') }}" class="btn">Reset</a>
+                    @endif
+                </div>
+            </form>
+        </div>
+    </div>
 
     <div class="card">
         <div class="scroll">

@@ -102,6 +102,8 @@
         .pagination .pg-item.disabled{color:#94a3b8;background:#f8fafc;border-color:var(--line);cursor:not-allowed}
         .pagination .pg-dots{padding:0 6px;color:var(--muted);font-size:13px}
         .scrim{display:none}
+        .b-gray{background:#e2e8f0;color:#334155}
+        .btn.info{color:var(--blue);border-color:#bfdbfe}
         @media(max-width:900px){.r4{grid-template-columns:repeat(2,1fr)}}
         @media(max-width:820px){aside{transform:translateX(-100%)}body.open aside{transform:none}body.open .scrim{display:block;position:fixed;inset:0;background:#0f172a80;z-index:15}.main{margin-left:0}.burger{display:block}.wrap{padding:16px}.top{padding-left:16px;padding-right:16px}}
         @media(max-width:600px){.r2,.r4,.grid{grid-template-columns:1fr}.part{grid-template-columns:auto 1fr 70px}.part em{display:none}.pill{display:none}}
