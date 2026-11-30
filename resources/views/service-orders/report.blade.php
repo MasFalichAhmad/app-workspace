@@ -35,7 +35,7 @@
                             <td><strong>{{ $order['kode_servis'] ?? '-' }}</strong></td>
                             <td>{{ $order['tanggal_masuk'] ?? '-' }}</td>
                             <td>{{ $order['customer']['nama'] ?? '-' }}</td>
-                            <td>{{ $order['teknisi']['name'] ?? '-' }}</td>
+                            <td>{{ $order['teknisi']['name'] ?? 'Menunggu Teknisi' }}</td>
                             <td class="dev">
                                 {{ $order['nama_perangkat'] ?? '-' }}
                                 <small>{{ $order['layanan'] ?? '-' }}</small>
@@ -56,6 +56,8 @@
                                     <span class="badge b-blue">Diterima</span>
                                 @elseif ($st === 'dikerjakan')
                                     <span class="badge b-yellow">Dikerjakan</span>
+                                @elseif ($st === 'dibatalkan')
+                                    <span class="badge b-red">Dibatalkan</span>
                                 @elseif ($st === 'selesai')
                                     <span class="badge b-green">Selesai</span>
                                 @else

@@ -49,6 +49,27 @@
                             <option value="1" {{ old('ketersediaan_part', $order->ketersediaan_part) == 1 ? 'selected' : '' }}>Inden</option>
                         </select>
                     </div>
+                @if (auth()->user()->role === 'admin')
+                    <div>
+                        <label for="user_id">Teknisi Penanggung Jawab (Override Admin)</label>
+                        <select name="user_id" id="user_id">
+                            <option value="">-- Kembalikan ke Antrean Terbuka (Tanpa Teknisi) --</option>
+                            @foreach ($technicians as $tech)
+                                <option value="{{ $tech->id }}" {{ old('user_id', $order->user_id) == $tech->id ? 'selected' : '' }}>
+                                    {{ $tech->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <small style="color:var(--muted);display:block;margin-top:4px;">
+                            Ubah pilihan jika teknisi sebelumnya berhalangan. Kosongkan untuk mengembalikan ke antrean terbuka.
+                        </small>
+                    </div>
+                @else
+                    <div>
+                        <label>Teknisi Penanggung Jawab</label>
+                        <input type="text" value="{{ $order->user->name ?? '-' }}" disabled>
+                    </div>
+                @endif
                 </div>
 
                 <div class="acts" style="margin-top:16px">

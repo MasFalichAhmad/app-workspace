@@ -41,10 +41,14 @@
                 Pelanggan
             </a>
             @if (auth()->user()->role === 'admin')
-                <a href="{{ route('spareparts.index') }}" class="{{ request()->routeIs('spareparts.*') ? 'on' : '' }}">
-                    <img src="{{ asset('images/icons/sparepart.png') }}" alt="" class="nav-icon">
-                    Sparepart
-                </a>
+            <a href="{{ route('spareparts.index') }}" class="{{ request()->routeIs('spareparts.*') ? 'on' : '' }}">
+                <img src="{{ asset('images/icons/sparepart.png') }}" alt="" class="nav-icon">
+                Sparepart
+            </a>
+            <a href="{{ route('technicians.index') }}" class="{{ request()->routeIs('technicians.*') ? 'on' : '' }}">
+                <img src="{{ asset('images/icons/teknisi.png') }}" alt="" class="nav-icon">
+                Teknisi &amp; Staf
+            </a>
             @endif
 
             <div class="grp">LAPORAN</div>

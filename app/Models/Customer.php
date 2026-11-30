@@ -3,16 +3,19 @@
 namespace App\Models;
 
 use MongoDB\Laravel\Eloquent\Model;
+use MongoDB\Laravel\Eloquent\SoftDeletes;
 
 class Customer extends Model
 {
+    use SoftDeletes;
+
     protected $connection = 'mongodb';
     protected $collection = 'customers';
 
-    protected $fillable = ['nama', 'no_hp', 'email', 'alamat'];
-
-    public function serviceOrders()
-    {
-        return $this->hasMany(ServiceOrder::class, 'customer_id');
-    }
+    protected $fillable = [
+        'nama',
+        'no_hp',
+        'email',
+        'alamat',
+    ];
 }

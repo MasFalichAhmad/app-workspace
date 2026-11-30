@@ -50,6 +50,24 @@
                         </select>
                         @error('service_type_id') <div class="error">{{ $message }}</div> @enderror
                     </div>
+                    
+                    @if (auth()->user()->role === 'admin')
+                        <div>
+                            <label for="user_id">Tugaskan Teknisi (Opsional)</label>
+                            <select name="user_id" id="user_id">
+                                <option value="">-- Default --</option>
+                                @foreach ($technicians as $tech)
+                                    <option value="{{ $tech->id }}" {{ old('user_id') == $tech->id ? 'selected' : '' }}>
+                                        {{ $tech->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <small style="color:var(--muted);display:block;margin-top:4px;">
+                                Kosongkan agar teknisi bisa mengambil sendiri. Jika dipilih, status otomatis menjadi Dikerjakan.
+                            </small>
+                            @error('user_id') <div class="error">{{ $message }}</div> @enderror
+                        </div>
+                    @endif
 
                     <div>
                         <label for="nama_perangkat">Nama Perangkat</label>

@@ -15,8 +15,8 @@ class ServiceOrder extends Model
     'tanggal_selesai', 'biaya_jasa', 'total_sparepart', 'total_biaya',
     'status', 'urgensi', 'ketersediaan_part',
     ];
-    public function customer() { return $this->belongsTo(Customer::class, 'customer_id'); }
-    public function user() { return $this->belongsTo(User::class, 'user_id'); }
-    public function serviceType() { return $this->belongsTo(ServiceType::class, 'service_type_id'); }
+    public function customer() { return $this->belongsTo(Customer::class)->withTrashed(); }
+    public function user() { return $this->belongsTo(User::class)->withTrashed(); }
+    public function serviceType() { return $this->belongsTo(ServiceType::class)->withTrashed(); }
     public function items() { return $this->hasMany(ServiceOrderItem::class, 'service_order_id'); }
 }
