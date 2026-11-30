@@ -81,21 +81,43 @@
         @php
             $current = $meta['current_page'] ?? 1;
             $last = $meta['last_page'] ?? 1;
+            $start = max(1, $current - 2);
+            $end = min($last, $current + 2);
         @endphp
-        <div class="pagination">
+        <nav class="pagination" aria-label="Navigasi halaman laporan">
             @if ($current > 1)
-                <a href="{{ route('service-orders.report', ['page' => $current - 1]) }}">&laquo; Sebelumnya</a>
+                <a href="{{ route('service-orders.report', ['page' => $current - 1]) }}" class="pg-item" aria-label="Sebelumnya">&lsaquo;</a>
             @else
-                <span style="color:var(--muted)">&laquo; Sebelumnya</span>
+                <span class="pg-item disabled" aria-disabled="true">&lsaquo;</span>
             @endif
 
-            <span class="pagination-current">Hal {{ $current }} / {{ $last }}</span>
+            @if ($start > 1)
+                <a href="{{ route('service-orders.report', ['page' => 1]) }}" class="pg-item">1</a>
+                @if ($start > 2)
+                    <span class="pg-dots">...</span>
+                @endif
+            @endif
+
+            @for ($i = $start; $i <= $end; $i++)
+                @if ($i == $current)
+                    <span class="pg-item active" aria-current="page">{{ $i }}</span>
+                @else
+                    <a href="{{ route('service-orders.report', ['page' => $i]) }}" class="pg-item">{{ $i }}</a>
+                @endif
+            @endfor
+
+            @if ($end < $last)
+                @if ($end < $last - 1)
+                    <span class="pg-dots">...</span>
+                @endif
+                <a href="{{ route('service-orders.report', ['page' => $last]) }}" class="pg-item">{{ $last }}</a>
+            @endif
 
             @if ($current < $last)
-                <a href="{{ route('service-orders.report', ['page' => $current + 1]) }}">Berikutnya &raquo;</a>
+                <a href="{{ route('service-orders.report', ['page' => $current + 1]) }}" class="pg-item" aria-label="Berikutnya">&rsaquo;</a>
             @else
-                <span style="color:var(--muted)">Berikutnya &raquo;</span>
+                <span class="pg-item disabled" aria-disabled="true">&rsaquo;</span>
             @endif
-        </div>
+        </nav>
     @endif
 @endsection

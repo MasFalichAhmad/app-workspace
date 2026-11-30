@@ -10,14 +10,13 @@
 
     <div class="card gap">
         <div class="scroll">
-            <table style="min-width:900px">
+            <table style="min-width:800px">
                 <thead>
                     <tr>
                         <th>Kode</th>
                         <th>Pelanggan</th>
                         <th>Teknisi</th>
                         <th>Perangkat</th>
-                        <th>Sparepart</th>
                         <th>Total Biaya</th>
                         <th>Status</th>
                         <th>Aksi</th>
@@ -47,13 +46,6 @@
                             <td class="dev">
                                 {{ $order->nama_perangkat }}
                                 <small>{{ $order->serviceType->nama_layanan ?? '-' }}</small>
-                            </td>
-                            <td>
-                                @forelse ($order->items as $item)
-                                    <div>{{ $item->sparepart->nama_part ?? 'Part' }} &times;{{ $item->qty }}</div>
-                                @empty
-                                    <span style="color:var(--muted)">Tanpa sparepart</span>
-                                @endforelse
                             </td>
                             <td>Rp {{ number_format($order->total_biaya, 0, ',', '.') }}</td>
                             <td>
@@ -105,7 +97,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" style="color:var(--muted);text-align:center;padding:24px;">
+                            <td colspan="7" style="color:var(--muted);text-align:center;padding:24px;">
                                 Belum ada transaksi servis.
                             </td>
                         </tr>
