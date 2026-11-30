@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ServiceType;
 use Illuminate\Http\Request;
 
 class ServiceTypeController extends Controller
@@ -11,7 +12,9 @@ class ServiceTypeController extends Controller
      */
     public function index()
     {
-        //
+        $serviceTypes = ServiceType::orderBy('nama_layanan')->paginate(10);
+
+        return view('service-types.index', compact('serviceTypes'));
     }
 
     /**
@@ -19,7 +22,7 @@ class ServiceTypeController extends Controller
      */
     public function create()
     {
-        //
+        return view('service-types.create');
     }
 
     /**
@@ -27,7 +30,21 @@ class ServiceTypeController extends Controller
      */
     public function store(Request $request)
     {
-        //
+        $validated = $request->validate([
+            'nama_layanan' => 'required|string|max:150',
+            'biaya_jasa' => 'required|integer|min:0',
+            'estimasi_hari' => 'required|integer|min:1',
+            'deskripsi' => 'nullable|string|max:255',
+        ], [
+            'nama_layanan.required' => 'Nama layanan wajib diisi.',
+            'biaya_jasa.required' => 'Biaya jasa wajib diisi.',
+            'estimasi_hari.required' => 'Estimasi hari wajib diisi.',
+        ]);
+
+        ServiceType::create($validated);
+
+        return redirect()->route('service-types.index')
+            ->with('success', 'Jenis layanan baru berhasil ditambahkan.');
     }
 
     /**
@@ -43,7 +60,9 @@ class ServiceTypeController extends Controller
      */
     public function edit(string $id)
     {
-        //
+        $serviceType = ServiceType::findOrFail($id);
+
+        return view('service-types.edit', compact('serviceType'));
     }
 
     /**
@@ -51,7 +70,19 @@ class ServiceTypeController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        //
+        $serviceType = ServiceType::findOrFail($id);
+
+        $validated = $request->validate([
+            'nama_layanan' => 'required|string|max:150',
+            'biaya_jasa' => 'required|integer|min:0',
+            'estimasi_hari' => 'required|integer|min:1',
+            'deskripsi' => 'nullable|string|max:255',
+        ]);
+
+        $serviceType->update($validated);
+
+        return redirect()->route('service-types.index')
+            ->with('success', 'Jenis layanan berhasil diperbarui.');
     }
 
     /**
@@ -59,6 +90,9 @@ class ServiceTypeController extends Controller
      */
     public function destroy(string $id)
     {
-        //
+        ServiceType::findOrFail($id)->delete();
+
+        return redirect()->route('service-types.index')
+            ->with('success', 'Jenis layanan berhasil dihapus.');
     }
 }

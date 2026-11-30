@@ -24,7 +24,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @forelse ($orders as$order)
+                    @forelse ($orders as $order)
                         <tr>
                             <td><strong>{{ $order->kode_servis }}</strong></td>
                             <td>{{ $order->customer->nama ?? '-' }}</td>
@@ -34,7 +34,7 @@
                                 <small>{{ $order->serviceType->nama_layanan ?? '-' }}</small>
                             </td>
                             <td>
-                                @forelse ($order->items as$item)
+                                @forelse ($order->items as $item)
                                     <div>{{ $item->sparepart->nama_part ?? 'Part' }} &times;{{ $item->qty }}</div>
                                 @empty
                                     <span style="color:var(--muted)">Tanpa sparepart</span>
