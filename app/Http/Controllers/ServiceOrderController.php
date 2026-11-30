@@ -85,7 +85,10 @@ class ServiceOrderController extends Controller
     {
         $customers = Customer::orderBy('nama')->get();
         $serviceTypes = ServiceType::orderBy('nama_layanan')->get();
-        $spareparts = Sparepart::where('stok', '>', 0)->orderBy('nama_part')->get();
+        $spareparts = Sparepart::orderBy('nama_part')
+            ->get()
+            ->filter(fn ($part) => (int) $part->stok > 0)
+            ->values();
         $technicians = User::where('role', 'teknisi')->orderBy('name')->get();
 
         return view('service-orders.create', compact('customers', 'serviceTypes', 'spareparts', 'technicians'));
@@ -109,22 +112,25 @@ class ServiceOrderController extends Controller
         foreach ($selectedParts as $partId) {
             $qty = max(1, (int) ($qtys[$partId] ?? 1));
             $part = Sparepart::findOrFail($partId);
+            $stokSaatIni = (int) $part->stok;
+            $hargaSatuan = (int) $part->harga;
 
-            if ($part->stok < $qty) {
+            if ($stokSaatIni < $qty) {
                 return back()->withInput()
-                    ->withErrors(['sparepart_ids' => "Stok {$part->nama_part} tidak mencukupi (tersisa {$part->stok})."]);
+                    ->withErrors(['sparepart_ids' => "Stok {$part->nama_part} tidak mencukupi (tersisa {$stokSaatIni})."]);
             }
 
-            $subtotal = $part->harga * $qty;
+            $subtotal = $hargaSatuan * $qty;
             $totalSparepart += $subtotal;
             $itemsToInsert[] = [
                 'part' => $part,
                 'qty' => $qty,
-                'harga_satuan' => $part->harga,
+                'harga_satuan' => $hargaSatuan,
                 'subtotal' => $subtotal,
             ];
         }
-        //save header transaksi
+
+        // save header transaksi
         $biayaJasa = (int) $serviceType->biaya_jasa;
         $assignedUserId = null;
         if (auth()->user()->role === 'admin' && $request->filled('user_id')) {
@@ -152,7 +158,7 @@ class ServiceOrderController extends Controller
             'biaya_jasa' => $biayaJasa,
             'total_sparepart' => $totalSparepart,
             'total_biaya' => $biayaJasa + $totalSparepart,
-            'status'  => $initialStatus,
+            'status' => $initialStatus,
             'urgensi' => (int) $validated['urgensi'],
             'ketersediaan_part' => (int) $validated['ketersediaan_part'],
         ]);
@@ -165,12 +171,14 @@ class ServiceOrderController extends Controller
                 'subtotal' => $row['subtotal'],
             ]);
 
-            $row['part']->decrement('stok', $row['qty']);
+            $row['part']->update([
+                'stok' => max(0, (int) $row['part']->stok - (int) $row['qty']),
+            ]);
         }
+
         return redirect()->route('service-orders.index')
-                ->with('success', "Transaksi {$order->kode_servis} berhasil dibuat dan stok sparepart diperbarui.");
+            ->with('success', "Transaksi {$order->kode_servis} berhasil dibuat dan stok sparepart diperbarui.");
     }
-    
 
     /**
      * Display the specified resource.
@@ -238,9 +246,9 @@ class ServiceOrderController extends Controller
     {
         $order = ServiceOrder::findOrFail($id);
 
-        if ($order->status === 'dibatalkan') {
+        if (in_array($order->status, ['dibatalkan', 'diambil'])) {
             return redirect()->route('service-orders.index')
-                ->with('error', 'Transaksi yang sudah dibatalkan tidak dapat diubah.');
+                ->with('error', 'Transaksi yang sudah diambil atau dibatalkan bersifat final dan tidak dapat diubah.');
         }
 
         $isAdmin = auth()->user()->role === 'admin';
@@ -335,7 +343,9 @@ class ServiceOrderController extends Controller
         // Kembalikan stock sparepart sebelum menghapus transaksi
         foreach ($order->items as $item) {
             if ($item->sparepart) {
-                $item->sparepart->increment('stok', $item->qty);
+                $item->sparepart->update([
+                    'stok' => (int) $item->sparepart->stok + (int) $item->qty,
+                ]);
             }
         }
 
@@ -373,7 +383,7 @@ class ServiceOrderController extends Controller
 
         return view('service-orders.report', compact('orders', 'meta'));
     }
-    
+
     public function batalkan(string $id)
     {
         if (auth()->user()->role !== 'admin') {
@@ -390,7 +400,9 @@ class ServiceOrderController extends Controller
 
         foreach ($order->items as $item) {
             if ($item->sparepart) {
-                $item->sparepart->increment('stok', $item->qty);
+                $item->sparepart->update([
+                    'stok' => (int) $item->sparepart->stok + (int) $item->qty,
+                ]);
             }
         }
 
@@ -399,6 +411,7 @@ class ServiceOrderController extends Controller
         return redirect()->route('service-orders.index')
             ->with('success', "Transaksi {$order->kode_servis} berhasil dibatalkan dan stok sparepart telah dikembalikan.");
     }
+
     public function tandaiDiambil(string $id)
     {
         if (auth()->user()->role !== 'admin') {

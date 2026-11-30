@@ -8,12 +8,25 @@ use MongoDB\Laravel\Eloquent\SoftDeletes;
 class Sparepart extends Model
 {
     use SoftDeletes;
+
     protected $connection = 'mongodb';
     protected $collection = 'spareparts';
-    protected $fillable = ['kode_part', 'nama_part', 'kategori', 'harga', 'stok'];
-    
-    public function serviceOrderItems()
+
+    protected $fillable = [
+        'kode_part',
+        'nama_part',
+        'kategori',
+        'harga',
+        'stok',
+        'stok_minimum',
+    ];
+
+    protected function casts(): array
     {
-        return $this->hasMany(ServiceOrderItem::class, 'sparepart_id');
+        return [
+            'harga' => 'integer',
+            'stok' => 'integer',
+            'stok_minimum' => 'integer',
+        ];
     }
 }

@@ -112,28 +112,28 @@
                     </div>
 
                     <fieldset class="full">
-                        <legend>Pilih Sparepart + Qty (Opsional)</legend>
+                        <legend>Opsi Tambahan Sparepart</legend>
                         <div class="parts">
                             @forelse ($spareparts as $part)
                                 <div class="part">
                                     <input type="checkbox"
-                                           name="sparepart_ids[]"
-                                           value="{{ $part->id }}"
-                                           id="part_{{ $part->id }}"
-                                           class="part-check"
-                                           data-harga="{{ $part->harga }}"
-                                           {{ in_array($part->id, old('sparepart_ids', [])) ? 'checked' : '' }}>
+                                        name="sparepart_ids[]"
+                                        value="{{ $part->id }}"
+                                        id="part_{{ $part->id }}"
+                                        class="part-check"
+                                        data-harga="{{ $part->harga }}"
+                                        {{ in_array($part->id, old('sparepart_ids', [])) ? 'checked' : '' }}>
                                     <label for="part_{{ $part->id }}" style="margin:0;font-weight:400">
                                         {{ $part->nama_part }} <span style="color:var(--muted);font-size:12px;">(Stok: {{ $part->stok }})</span>
                                     </label>
                                     <em>Rp {{ number_format($part->harga, 0, ',', '.') }}</em>
                                     <input type="number"
-                                           name="qtys[{{ $part->id }}]"
-                                           class="part-qty"
-                                           min="1"
-                                           max="{{ $part->stok }}"
-                                           value="{{ old('qtys.'.$part->id, 1) }}"
-                                           aria-label="Qty {{ $part->nama_part }}">
+                                        name="qtys[{{ $part->id }}]"
+                                        class="part-qty"
+                                        min="1"
+                                        max="{{ $part->stok }}"
+                                        value="{{ old('qtys.'.$part->id, 1) }}"
+                                        aria-label="Qty {{ $part->nama_part }}">
                                 </div>
                             @empty
                                 <span style="color:var(--muted);font-size:14px;">Belum ada sparepart yang tersedia.</span>
