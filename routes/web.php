@@ -37,6 +37,8 @@ Route::middleware(['auth'])->group(function () {
     Route::put('/service-orders/{id}/selesai', [ServiceOrderController::class, 'tandaiSelesai'])->name('service-orders.selesai');
     Route::put('/service-orders/{id}/batal', [ServiceOrderController::class, 'batalkan'])->name('service-orders.batal');
     Route::resource('service-orders', ServiceOrderController::class);
+    Route::put('/service-orders/{id}/claim', [ServiceOrderController::class, 'claim'])
+    ->name('service-orders.claim');
 
     Route::resource('customers', CustomerController::class);
 

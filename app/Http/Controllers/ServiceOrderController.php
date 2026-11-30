@@ -34,7 +34,7 @@ class ServiceOrderController extends Controller
         $customers = Customer::orderBy('nama')->get();
         $serviceTypes = ServiceType::orderBy('nama_layanan')->get();
         $spareparts = Sparepart::where('stok', '>', 0)->orderBy('nama_part')->get();
-        $technicians = User::whereIn('role', ['teknisi', 'admin'])->orderBy('name')->get();
+        $technicians = User::where('role', 'teknisi')->orderBy('name')->get();
 
         return view('service-orders.create', compact('customers', 'serviceTypes', 'spareparts', 'technicians'));
     }
@@ -74,10 +74,23 @@ class ServiceOrderController extends Controller
         }
         //save header transaksi
         $biayaJasa = (int) $serviceType->biaya_jasa;
+        $assignedUserId = null;
+        if (auth()->user()->role === 'admin' && $request->filled('user_id')) {
+            $technician = User::where('_id', $request->input('user_id'))
+                ->where('role', 'teknisi')
+                ->first();
+
+            if ($technician) {
+                $assignedUserId = $technician->id;
+            }
+        }
+
+        $initialStatus = $assignedUserId ? 'dikerjakan' : 'diterima';
+
         $order = ServiceOrder::create([
             'kode_servis' => 'SRV-'.date('Ymd').'-'.rand(100, 999),
             'customer_id' => $validated['customer_id'],
-            'user_id' => $request->input('user_id', auth()->id()),
+            'user_id' => $assignedUserId,
             'service_type_id' => $serviceType->id,
             'nama_perangkat' => $validated['nama_perangkat'],
             'keluhan' => $validated['keluhan'],
@@ -87,7 +100,7 @@ class ServiceOrderController extends Controller
             'biaya_jasa' => $biayaJasa,
             'total_sparepart' => $totalSparepart,
             'total_biaya' => $biayaJasa + $totalSparepart,
-            'status' => 'diterima',
+            'status'  => $initialStatus,
             'urgensi' => (int) $validated['urgensi'],
             'ketersediaan_part' => (int) $validated['ketersediaan_part'],
         ]);
@@ -117,13 +130,51 @@ class ServiceOrderController extends Controller
         return view('service-orders.show', compact('order'));
     }
 
+    public function claim(string $id)
+    {
+        if (auth()->user()->role !== 'teknisi') {
+            return redirect()->route('service-orders.index')
+                ->with('error', 'Hanya teknisi yang dapat mengambil tugas dari antrean.');
+        }
+
+        $updated = ServiceOrder::where('_id', $id)
+            ->whereNull('user_id')
+            ->where('status', 'diterima')
+            ->update([
+                'user_id' => auth()->id(),
+                'status' => 'dikerjakan',
+            ]);
+
+        if (!$updated) {
+            return redirect()->route('service-orders.index')
+                ->with('error', 'Tugas ini sudah diambil teknisi lain atau tidak lagi berada di antrean.');
+        }
+
+        return redirect()->route('service-orders.index')
+            ->with('success', 'Tugas berhasil diambil. Status kini menjadi Dikerjakan.');
+    }
+
     /**
      * Show the form for editing the specified resource.
      */
     public function edit(string $id)
     {
         $order = ServiceOrder::findOrFail($id);
-        $technicians = User::whereIn('role', ['teknisi', 'admin'])->orderBy('name')->get();
+
+        if ($order->status === 'dibatalkan') {
+            return redirect()->route('service-orders.index')
+                ->with('error', 'Transaksi yang sudah dibatalkan tidak dapat diubah.');
+        }
+
+        $isAdmin = auth()->user()->role === 'admin';
+        $isOwner = $order->user_id && (string) $order->user_id === (string) auth()->id();
+
+        if (!$isAdmin && !$isOwner) {
+            return redirect()->route('service-orders.index')
+                ->with('error', 'Akses ditolak. Anda hanya dapat mengubah tugas yang sedang Anda kerjakan.');
+        }
+
+        $technicians = User::where('role', 'teknisi')->orderBy('name')->get();
 
         return view('service-orders.edit', compact('order', 'technicians'));
     }
@@ -135,19 +186,57 @@ class ServiceOrderController extends Controller
     {
         $order = ServiceOrder::findOrFail($id);
 
+        if ($order->status === 'dibatalkan') {
+            return redirect()->route('service-orders.index')
+                ->with('error', 'Transaksi yang sudah dibatalkan tidak dapat diubah.');
+        }
+
+        $isAdmin = auth()->user()->role === 'admin';
+        $isOwner = $order->user_id && (string) $order->user_id === (string) auth()->id();
+
+        if (!$isAdmin && !$isOwner) {
+            return redirect()->route('service-orders.index')
+                ->with('error', 'Akses ditolak. Anda tidak memiliki izin mengubah transaksi ini.');
+        }
+
         $validated = $request->validate([
-            'user_id' => 'required|string',
+            'user_id' => 'nullable|string',
             'status' => 'required|in:diterima,dikerjakan,selesai,diambil',
             'estimasi_selesai' => 'required|date',
             'urgensi' => 'required|integer|in:1,3,5',
             'ketersediaan_part' => 'required|integer|in:1,3,5',
         ]);
 
-        if (in_array($validated['status'], ['selesai', 'diambil']) && empty($order->tanggal_selesai)) {
-            $validated['tanggal_selesai'] = now()->toDateString();
+        $data = [
+            'status' => $validated['status'],
+            'estimasi_selesai' => $validated['estimasi_selesai'],
+            'urgensi' => (int) $validated['urgensi'],
+            'ketersediaan_part' => (int) $validated['ketersediaan_part'],
+        ];
+
+        if ($isAdmin) {
+            if ($request->filled('user_id')) {
+                $tech = User::where('_id', $request->input('user_id'))
+                    ->where('role', 'teknisi')
+                    ->first();
+
+                $data['user_id'] = $tech ? $tech->id : $order->user_id;
+
+                if ($data['user_id'] && $data['status'] === 'diterima') {
+                    $data['status'] = 'dikerjakan';
+                }
+            } else {
+                $data['user_id'] = null;
+                $data['status'] = 'diterima';
+                $data['tanggal_selesai'] = null;
+            }
         }
 
-        $order->update($validated);
+        if (in_array($data['status'], ['selesai', 'diambil']) && empty($order->tanggal_selesai)) {
+            $data['tanggal_selesai'] = now()->toDateString();
+        }
+
+        $order->update($data);
 
         return redirect()->route('service-orders.index')
             ->with('success', 'Data transaksi servis berhasil diperbarui.');
@@ -156,13 +245,32 @@ class ServiceOrderController extends Controller
     public function tandaiSelesai(string $id)
     {
         $order = ServiceOrder::findOrFail($id);
+
+        $isAdmin = auth()->user()->role === 'admin';
+        $isOwner = $order->user_id && (string) $order->user_id === (string) auth()->id();
+
+        if (!$isAdmin && !$isOwner) {
+            return redirect()->route('service-orders.index')
+                ->with('error', 'Akses ditolak. Hanya teknisi penanggung jawab atau Admin yang dapat menyelesaikan tugas ini.');
+        }
+
+        if (empty($order->user_id)) {
+            return redirect()->route('service-orders.index')
+                ->with('error', 'Pesanan belum memiliki teknisi. Ambil atau tugaskan teknisi terlebih dahulu.');
+        }
+
+        if (!in_array($order->status, ['diterima', 'dikerjakan'])) {
+            return redirect()->route('service-orders.index')
+                ->with('error', 'Status transaksi tidak dapat ditandai selesai.');
+        }
+
         $order->update([
             'status' => 'selesai',
             'tanggal_selesai' => now()->toDateString(),
         ]);
 
         return redirect()->route('service-orders.index')
-            ->with('success', "Servis {$order->kode_servis} ditandai selesai.");
+            ->with('success', "Transaksi {$order->kode_servis} telah ditandai selesai.");
     }
 
     /**
@@ -208,6 +316,11 @@ class ServiceOrderController extends Controller
     }
     public function batalkan(string $id)
     {
+        if (auth()->user()->role !== 'admin') {
+            return redirect()->route('service-orders.index')
+                ->with('error', 'Hanya Admin yang berwenang membatalkan transaksi.');
+        }
+
         $order = ServiceOrder::with('items.sparepart')->findOrFail($id);
 
         if (!in_array($order->status, ['diterima', 'dikerjakan'])) {
@@ -221,9 +334,7 @@ class ServiceOrderController extends Controller
             }
         }
 
-        $order->update([
-            'status' => 'dibatalkan',
-        ]);
+        $order->update(['status' => 'dibatalkan']);
 
         return redirect()->route('service-orders.index')
             ->with('success', "Transaksi {$order->kode_servis} berhasil dibatalkan dan stok sparepart telah dikembalikan.");

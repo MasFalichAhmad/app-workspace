@@ -35,7 +35,7 @@
                             <td><strong>{{ $order['kode_servis'] ?? '-' }}</strong></td>
                             <td>{{ $order['tanggal_masuk'] ?? '-' }}</td>
                             <td>{{ $order['customer']['nama'] ?? '-' }}</td>
-                            <td>{{ $order['teknisi']['name'] ?? '-' }}</td>
+                            <td>{{ $order['teknisi']['name'] ?? 'Menunggu Teknisi' }}</td>
                             <td class="dev">
                                 {{ $order['nama_perangkat'] ?? '-' }}
                                 <small>{{ $order['layanan'] ?? '-' }}</small>

@@ -18,7 +18,7 @@ class ServiceOrderResource extends JsonResource
             'id' => $this->id,
             'kode_servis' => $this->kode_servis,
             'customer' => ['id' => $this->customer?->id, 'nama' => $this->customer?->nama],
-            'teknisi' => ['id' => $this->user?->id, 'name' => $this->user?->name],
+            'teknisi' => $this->user ? ['id' => $this->user->id, 'name' => $this->user->name,] : null,
             'layanan' => $this->serviceType?->nama_layanan,
             'nama_perangkat' => $this->nama_perangkat,
             'tanggal_masuk' => $this->tanggal_masuk,

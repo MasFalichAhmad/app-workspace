@@ -23,7 +23,7 @@
         <div class="bd">
             <div class="grid">
                 <div><label>Pelanggan</label><div>{{ $order->customer->nama ?? '-' }} ({{ $order->customer->no_hp ?? '-' }})</div></div>
-                <div><label>Teknisi yang Mengerjakan</label><div>{{ $order->user->name ?? '-' }}</div></div>
+                <div><label>Teknisi yang Mengerjakan</label><div>{{ $order->user->name ?? 'Menunggu Teknisi' }}</div></div>
                 <div><label>Perangkat</label><div>{{ $order->nama_perangkat }}</div></div>
                 <div><label>Jenis Layanan</label><div>{{ $order->serviceType->nama_layanan ?? '-' }}</div></div>
                 <div class="full"><label>Keluhan</label><div>{{ $order->keluhan }}</div></div>
