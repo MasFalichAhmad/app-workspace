@@ -7,7 +7,6 @@
         <h1>Master <b>Sparepart</b></h1>
         <a href="{{ route('spareparts.create') }}" class="btn primary">+ Tambah Sparepart</a>
     </div>
-    <p class="bc" style="margin:-8px 0 14px">Stok &le; 5 ditandai merah.</p>
 
     <div class="card">
         <div class="scroll">

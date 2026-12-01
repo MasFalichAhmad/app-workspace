@@ -5,13 +5,12 @@
 @section('content')
     <div class="crumb">
         <h1>Dashboard <b>Servis</b></h1>
-        <span class="bc">Home / Dashboard</span>
     </div>
 
     <div class="row r2">
         <div class="big a">
             <b>Rp {{ number_format($stats['total_omzet'] ?? 0, 0, ',', '.') }}</b>
-            <span>Total Omzet Selesai</span>
+            <span>Total Omset Selesai</span>
             <img src="{{ asset('images/icons/omzet.png') }}" alt="" class="big-img">
         </div>
         <div class="big b">
@@ -32,7 +31,7 @@
         <div class="card mid">
             <div>
                 <b style="color:var(--red)">{{ $stats['stok_menipis'] ?? 0 }}</b>
-                <span>Sparepart Stok Menipis (&le;5)</span>
+                <span>Sparepart Stok Menipis</span>
             </div>
             <img src="{{ asset('images/icons/stok-menipis.png') }}" alt="" class="mid-img">
         </div>
@@ -87,7 +86,7 @@
                         <th>Kode Servis</th>
                         <th>Pelanggan &amp; Perangkat</th>
                         <th>Estimasi Selesai</th>
-                        <th>Skor Prioritas (0&ndash;100)</th>
+                        <th>Prioritas</th>
                         <th>Rekomendasi</th>
                     </tr>
                 </thead>

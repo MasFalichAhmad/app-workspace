@@ -4,10 +4,10 @@
         <span></span>
         <span></span>
     </button>
-    <h3>Bengkel Surabaya</h3>
+    <h3>Surabaya</h3>
     <span class="sp"></span>
     @auth
-        <span class="pill">{{ auth()->user()->name }} ({{ ucfirst(auth()->user()->role) }})</span>
+        <span class="pill">{{ auth()->user()->name }}</span>
         <form action="{{ route('logout') }}" method="POST" class="inline">
             @csrf
             <button class="out" type="submit">Logout</button>

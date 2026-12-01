@@ -7,17 +7,29 @@
         <h1>Transaksi <b>Servis</b></h1>
         <a href="{{ route('service-orders.create') }}" class="btn primary">+ Buat Transaksi Servis</a>
     </div>
+    <div class="card gap">
+        <div class="bd" style="padding:14px 16px;">
+            <form action="{{ route('service-orders.index') }}" method="GET">
+                <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari kode, pelanggan, teknisi, perangkat, layanan, atau status..." style="flex:1 1 240px;">
+                    <button type="submit" class="btn primary">Cari</button>
+                    @if (request()->filled('search'))
+                        <a href="{{ route('service-orders.index') }}" class="btn">Reset</a>
+                    @endif
+                </div>
+            </form>
+        </div>
+    </div>
 
     <div class="card gap">
         <div class="scroll">
-            <table style="min-width:900px">
+            <table style="min-width:800px">
                 <thead>
                     <tr>
                         <th>Kode</th>
                         <th>Pelanggan</th>
                         <th>Teknisi</th>
                         <th>Perangkat</th>
-                        <th>Sparepart</th>
                         <th>Total Biaya</th>
                         <th>Status</th>
                         <th>Aksi</th>
@@ -30,6 +42,7 @@
                             $isTeknisi = auth()->user()->role === 'teknisi';
                             $isOwner = $order->user_id && (string) $order->user_id === (string) auth()->id();
                             $isOpenPool = empty($order->user_id) && $order->status === 'diterima';
+                            $isFinal = in_array($order->status, ['dibatalkan', 'diambil']);
                         @endphp
                         <tr>
                             <td><strong>{{ $order->kode_servis }}</strong></td>
@@ -48,13 +61,6 @@
                                 {{ $order->nama_perangkat }}
                                 <small>{{ $order->serviceType->nama_layanan ?? '-' }}</small>
                             </td>
-                            <td>
-                                @forelse ($order->items as $item)
-                                    <div>{{ $item->sparepart->nama_part ?? 'Part' }} &times;{{ $item->qty }}</div>
-                                @empty
-                                    <span style="color:var(--muted)">Tanpa sparepart</span>
-                                @endforelse
-                            </td>
                             <td>Rp {{ number_format($order->total_biaya, 0, ',', '.') }}</td>
                             <td>
                                 @if ($order->status === 'diterima')
@@ -66,25 +72,28 @@
                                 @elseif ($order->status === 'selesai')
                                     <span class="badge b-green">Selesai</span>
                                 @else
-                                    <span class="badge b-green">Diambil</span>
+                                    <span class="badge b-gray">Diambil</span>
                                 @endif
                             </td>
                             <td>
                                 <div class="acts">
                                     <a href="{{ route('service-orders.show', $order->id) }}" class="btn">Detail</a>
 
+                                    {{-- Teknisi mengambil tugas dari antrean terbuka --}}
                                     @if ($isTeknisi && $isOpenPool)
                                         <form action="{{ route('service-orders.claim', $order->id) }}" method="POST" class="inline">
                                             @csrf
                                             @method('PUT')
-                                            <button type="submit" class="btn primary">Ambil Tugas</button>
+                                            <button type="submit" class="btn info">Ambil Tugas</button>
                                         </form>
                                     @endif
 
-                                    @if ($order->status !== 'dibatalkan' && ($isAdmin || $isOwner))
+                                    {{-- Edit: Admin (selama belum final) atau Teknisi pemilik (selama masih dikerjakan) --}}
+                                    @if (!$isFinal && ($isAdmin || ($isOwner && $order->status === 'dikerjakan')))
                                         <a href="{{ route('service-orders.edit', $order->id) }}" class="btn">Edit</a>
                                     @endif
 
+                                    {{-- Tandai Selesai: Teknisi pemilik atau Admin saat sedang dikerjakan --}}
                                     @if ($order->status === 'dikerjakan' && $order->user_id && ($isAdmin || $isOwner))
                                         <form action="{{ route('service-orders.selesai', $order->id) }}" method="POST" class="inline">
                                             @csrf
@@ -93,6 +102,16 @@
                                         </form>
                                     @endif
 
+                                    {{-- Tandai Diambil (Serahkan ke Pelanggan): Khusus Admin saat status sudah selesai --}}
+                                    @if ($isAdmin && $order->status === 'selesai')
+                                        <form action="{{ route('service-orders.ambil', $order->id) }}" method="POST" class="inline" onsubmit="return confirm('Konfirmasi perangkat sudah diserahkan dan dibayar oleh pelanggan?')">
+                                            @csrf
+                                            @method('PUT')
+                                            <button type="submit" class="btn info">Tandai Diambil</button>
+                                        </form>
+                                    @endif
+
+                                    {{-- Batalkan: Khusus Admin saat masih diterima/dikerjakan --}}
                                     @if ($isAdmin && in_array($order->status, ['diterima', 'dikerjakan']))
                                         <form action="{{ route('service-orders.batal', $order->id) }}" method="POST" class="inline" onsubmit="return confirm('Batalkan transaksi ini? Stok sparepart akan dikembalikan.')">
                                             @csrf
@@ -105,7 +124,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" style="color:var(--muted);text-align:center;padding:24px;">
+                            <td colspan="7" style="color:var(--muted);text-align:center;padding:24px;">
                                 Belum ada transaksi servis.
                             </td>
                         </tr>

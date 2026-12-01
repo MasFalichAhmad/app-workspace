@@ -30,7 +30,15 @@ class SparepartController extends Controller
      */
     public function store(StoreSparepartRequest $request)
     {
-        Sparepart::create($request->validated());
+        $validated = $request->validated();
+
+        foreach (['harga', 'harga_satuan', 'stok', 'stok_minimum', 'stok_min'] as $field) {
+            if (isset($validated[$field])) {
+                $validated[$field] = (int) $validated[$field];
+            }
+        }
+
+        Sparepart::create($validated);
 
         return redirect()->route('spareparts.index')
             ->with('success', 'Sparepart baru berhasil ditambahkan.');
@@ -60,7 +68,15 @@ class SparepartController extends Controller
     public function update(StoreSparepartRequest $request, string $id)
     {
         $sparepart = Sparepart::findOrFail($id);
-        $sparepart->update($request->validated());
+        $validated = $request->validated();
+
+        foreach (['harga', 'harga_satuan', 'stok', 'stok_minimum', 'stok_min'] as $field) {
+            if (isset($validated[$field])) {
+                $validated[$field] = (int) $validated[$field];
+            }
+        }
+
+        $sparepart->update($validated);
 
         return redirect()->route('spareparts.index')
             ->with('success', 'Data sparepart berhasil diperbarui.');

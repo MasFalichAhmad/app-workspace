@@ -20,14 +20,14 @@ class StoreSparepartRequest extends FormRequest
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
-    public function rules(): array
-    {
-        return [
-            'kode_part' => 'required|string|max:50',
-            'nama_part' => 'required|string|max:150',
-            'kategori' => 'required|string|max:100',
-            'harga' => 'required|integer|min:0',
-            'stok' => 'required|integer|min:0',
-        ];
-    }
+        public function rules(): array
+        {
+            return [
+                'kode_part' => 'required|string|max:50',
+                'nama_part' => 'required|string|max:150',
+                'kategori' => 'required|string|max:100',
+                'harga' => 'required|numeric|min:0',
+                'stok' => 'required|integer|min:0',
+            ];
+        }
 }

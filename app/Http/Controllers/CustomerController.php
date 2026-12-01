@@ -4,15 +4,28 @@ namespace App\Http\Controllers;
 
 use App\Models\Customer;
 use Illuminate\Http\Request;
+use MongoDB\BSON\Regex;
 
 class CustomerController extends Controller
 {
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $customers = Customer::orderBy('nama')->paginate(10);
+        $query = Customer::query();
+
+        if ($request->filled('search')) {
+            $regex = new Regex(preg_quote(trim($request->search)), 'i');
+            $query->where(function ($q) use ($regex) {
+                $q->where('nama', '=', $regex)
+                    ->orWhere('no_hp', '=', $regex)
+                    ->orWhere('email', '=', $regex)
+                    ->orWhere('alamat', '=', $regex);
+            });
+        }
+
+        $customers = $query->orderBy('nama')->paginate(10)->withQueryString();
 
         return view('customers.index', compact('customers'));
     }

@@ -95,10 +95,15 @@
         .alert-error{background:#fee2e2;color:#b91c1c;border:1px solid #fecaca;padding:12px 16px;border-radius:10px;margin-bottom:16px;font-size:14px}
         .error{color:var(--red);font-size:12px;margin-top:4px}
         form.inline{display:inline}
-        .pagination{margin-top:16px;display:flex;gap:10px;align-items:center;font-size:14px}
-        .pagination a{color:var(--blue);text-decoration:none;padding:4px 10px;border:1px solid var(--line);border-radius:6px;background:#fff}
-        .pagination .pagination-current{font-weight:700;color:#fff;background:var(--blue);padding:4px 10px;border-radius:6px}
+        .pagination{display:flex;justify-content:center;align-items:center;gap:4px;margin-top:20px;flex-wrap:wrap}
+        .pagination .pg-item{min-width:34px;height:34px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:500;color:var(--text);background:#fff;border:1px solid var(--line);border-radius:6px;text-decoration:none;transition:background-color .15s,border-color .15s;user-select:none}
+        .pagination a.pg-item:hover{background:#f1f5f9;border-color:#94a3b8}
+        .pagination .pg-item.active{background:var(--blue);border-color:var(--blue);color:#fff;cursor:default}
+        .pagination .pg-item.disabled{color:#94a3b8;background:#f8fafc;border-color:var(--line);cursor:not-allowed}
+        .pagination .pg-dots{padding:0 6px;color:var(--muted);font-size:13px}
         .scrim{display:none}
+        .b-gray{background:#e2e8f0;color:#334155}
+        .btn.info{color:var(--blue);border-color:#bfdbfe}
         @media(max-width:900px){.r4{grid-template-columns:repeat(2,1fr)}}
         @media(max-width:820px){aside{transform:translateX(-100%)}body.open aside{transform:none}body.open .scrim{display:block;position:fixed;inset:0;background:#0f172a80;z-index:15}.main{margin-left:0}.burger{display:block}.wrap{padding:16px}.top{padding-left:16px;padding-right:16px}}
         @media(max-width:600px){.r2,.r4,.grid{grid-template-columns:1fr}.part{grid-template-columns:auto 1fr 70px}.part em{display:none}.pill{display:none}}

@@ -4,15 +4,26 @@ namespace App\Http\Controllers;
 
 use App\Models\ServiceType;
 use Illuminate\Http\Request;
+use MongoDB\BSON\Regex;
 
 class ServiceTypeController extends Controller
 {
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $serviceTypes = ServiceType::orderBy('nama_layanan')->paginate(10);
+        $query = ServiceType::query();
+
+        if ($request->filled('search')) {
+            $regex = new Regex(preg_quote(trim($request->search)), 'i');
+            $query->where(function ($q) use ($regex) {
+                $q->where('nama_layanan', '=', $regex)
+                    ->orWhere('deskripsi', '=', $regex);
+            });
+        }
+
+        $serviceTypes = $query->orderBy('nama_layanan')->paginate(10)->withQueryString();
 
         return view('service-types.index', compact('serviceTypes'));
     }
