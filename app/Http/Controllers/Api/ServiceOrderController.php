@@ -12,12 +12,70 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Http\Request;
 use MongoDB\BSON\ObjectId;
 use MongoDB\BSON\Regex;
+use MongoDB\Laravel\Eloquent\SoftDeletes as MongoSoftDeletes;
 
 class ServiceOrderController extends Controller
 {
     public function index(Request $request)
     {
-        $query = ServiceOrder::with(['customer', 'user', 'serviceType', 'items.sparepart']);
+        $summaryRows = $this->buildFilteredQuery($request)->get();
+
+        $totalOmzet = 0;
+        $transaksiSelesai = 0;
+        $transaksiProses = 0;
+        $transaksiDibatalkan = 0;
+
+        foreach ($summaryRows as $row) {
+            $status = strtolower(trim((string) ($row->status ?? '')));
+            $biaya = (int) ($row->total_biaya ?? 0);
+            if ($biaya === 0) {
+                $biaya = (int) ($row->biaya_jasa ?? 0)
+                    + (int) ($row->total_sparepart ?? 0)
+                    + (int) ($row->biaya_prioritas ?? 0);
+            }
+
+            if (in_array($status, ['selesai', 'diambil'], true)) {
+                $totalOmzet += $biaya;
+                $transaksiSelesai++;
+            } elseif ($status === 'dibatalkan') {
+                $transaksiDibatalkan++;
+            } else {
+                $transaksiProses++;
+            }
+        }
+
+        $summary = [
+            'total_omzet' => $totalOmzet,
+            'total_transaksi' => $summaryRows->count(),
+            'transaksi_selesai' => $transaksiSelesai,
+            'transaksi_proses' => $transaksiProses,
+            'transaksi_dibatalkan' => $transaksiDibatalkan,
+        ];
+
+        $orders = $this->buildFilteredQuery($request)
+            ->with(['customer', 'user', 'serviceType', 'items.sparepart'])
+            ->orderBy('created_at', 'desc')
+            ->paginate(10);
+
+        return ServiceOrderResource::collection($orders)->additional([
+            'summary' => $summary,
+        ]);
+    }
+
+    public function tandaiSelesai(string $id)
+    {
+        $order = ServiceOrder::findOrFail($id);
+        $order->update([
+            'status' => 'selesai',
+            'tanggal_selesai' => now()->toDateString(),
+        ]);
+
+        return new ServiceOrderResource($order->load(['customer', 'user', 'serviceType', 'items.sparepart']));
+    }
+
+    private function buildFilteredQuery(Request $request)
+    {
+        $query = ServiceOrder::query();
 
         if ($request->filled('date')) {
             try {
@@ -65,27 +123,16 @@ class ServiceOrderController extends Controller
             });
         }
 
-        $orders = $query->orderBy('created_at', 'desc')->paginate(10);
-
-        return ServiceOrderResource::collection($orders);
-    }
-
-    public function tandaiSelesai(string $id)
-    {
-        $order = ServiceOrder::findOrFail($id);
-        $order->update([
-            'status' => 'selesai',
-            'tanggal_selesai' => now()->toDateString(),
-        ]);
-
-        return new ServiceOrderResource($order->load(['customer', 'user', 'serviceType', 'items.sparepart']));
+        return $query;
     }
 
     private function findMatchingIds(string $modelClass, string $column, Regex $regex): array
     {
-        $builder = in_array(SoftDeletes::class, class_uses_recursive($modelClass), true)
-            ? $modelClass::withTrashed()
-            : $modelClass::query();
+        $uses = class_uses_recursive($modelClass);
+        $hasSoftDeletes = in_array(SoftDeletes::class, $uses, true)
+            || in_array(MongoSoftDeletes::class, $uses, true);
+
+        $builder = $hasSoftDeletes ? $modelClass::withTrashed() : $modelClass::query();
 
         $ids = [];
         foreach ($builder->where($column, '=', $regex)->get(['_id']) as $record) {

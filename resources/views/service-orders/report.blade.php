@@ -11,10 +11,27 @@
         ];
         $currentYear = (int) date('Y');
         $hasFilter = request()->filled('search') || request()->filled('date') || request()->filled('month') || request()->filled('year');
+
+        if (request()->filled('date')) {
+            $periodeLabel = 'Tanggal ' . request('date');
+        } elseif (request()->filled('month')) {
+            $namaBulan = $months[(int) request('month')] ?? request('month');
+            $tahunAktif = request('year') ?: $currentYear;
+            $periodeLabel = $namaBulan . ' ' . $tahunAktif;
+        } elseif (request()->filled('year')) {
+            $periodeLabel = 'Tahun ' . request('year');
+        } else {
+            $periodeLabel = 'Semua Periode';
+        }
+
+        if (request()->filled('search')) {
+            $periodeLabel .= ' · Pencarian: "' . request('search') . '"';
+        }
     @endphp
 
     <div class="crumb">
         <h1>Laporan <b>Transaksi Servis</b></h1>
+        <span class="bc">{{ $periodeLabel }}</span>
     </div>
 
     <div class="card gap">
@@ -59,6 +76,42 @@
                     </div>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:16px;">
+        <div class="card">
+            <div class="bd" style="padding:16px 20px;">
+                <div style="font-size:13px;color:var(--muted);margin-bottom:4px;">Total Omset ({{ $periodeLabel }})</div>
+                <div style="font-size:24px;font-weight:700;color:var(--blue);line-height:1.2;">
+                    Rp {{ number_format($summary['total_omzet'] ?? 0, 0, ',', '.') }}
+                </div>
+                <small style="color:var(--muted);display:block;margin-top:6px;">
+                    Dari {{ $summary['transaksi_selesai'] ?? 0 }} transaksi selesai &amp; diambil
+                </small>
+            </div>
+        </div>
+        <div class="card">
+            <div class="bd" style="padding:16px 20px;">
+                <div style="font-size:13px;color:var(--muted);margin-bottom:4px;">Total Transaksi</div>
+                <div style="font-size:24px;font-weight:700;line-height:1.2;">
+                    {{ $summary['total_transaksi'] ?? 0 }}
+                </div>
+                <small style="color:var(--muted);display:block;margin-top:6px;">
+                    {{ $summary['transaksi_proses'] ?? 0 }} sedang diproses &middot; {{ $summary['transaksi_selesai'] ?? 0 }} selesai/diambil
+                </small>
+            </div>
+        </div>
+        <div class="card">
+            <div class="bd" style="padding:16px 20px;">
+                <div style="font-size:13px;color:var(--muted);margin-bottom:4px;">Transaksi Dibatalkan</div>
+                <div style="font-size:24px;font-weight:700;color:var(--red);line-height:1.2;">
+                    {{ $summary['transaksi_dibatalkan'] ?? 0 }}
+                </div>
+                <small style="color:var(--muted);display:block;margin-top:6px;">
+                    Tidak dihitung ke dalam total omzet
+                </small>
+            </div>
         </div>
     </div>
 

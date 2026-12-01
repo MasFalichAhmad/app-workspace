@@ -18,7 +18,7 @@ class SpkController extends Controller
             return response()->json(['data' => []]);
         }
 
-        // 1. matriks keputusan
+        // matriks keputusan
         $mapped = $orders->map(function ($order) {
             $sisaHari = max(1, (int) Carbon::now()->startOfDay()->diffInDays(Carbon::parse($order->estimasi_selesai), false));
 
@@ -35,13 +35,13 @@ class SpkController extends Controller
             ];
         });
 
-        // 2.cari nilai max benefit & min cost
+        // cari nilai max benefit & min cost
         $maxC1 = $mapped->max('c1_urgensi');
         $minC2 = $mapped->min('c2_sisa_hari');
         $maxC3 = $mapped->max('c3_ketersediaan');
         $maxC4 = $mapped->max('c4_nilai_biaya');
 
-        // 3.normalisasi dan perankingan
+        // normalisasi dan ranking
         $rankings = $mapped->map(function ($row) use ($maxC1, $minC2, $maxC3, $maxC4) {
             $r1 = $row['c1_urgensi'] / $maxC1;
             $r2 = $minC2 / $row['c2_sisa_hari'];

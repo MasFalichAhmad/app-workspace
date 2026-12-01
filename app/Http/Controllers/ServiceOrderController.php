@@ -375,6 +375,13 @@ class ServiceOrderController extends Controller
         $baseUrl = config('services.internal_api.base_url');
         $orders = [];
         $meta = null;
+        $summary = [
+            'total_omzet' => 0,
+            'total_transaksi' => 0,
+            'transaksi_selesai' => 0,
+            'transaksi_proses' => 0,
+            'transaksi_dibatalkan' => 0,
+        ];
 
         $queryParams = array_filter([
             'page' => $request->query('page', 1),
@@ -391,11 +398,12 @@ class ServiceOrderController extends Controller
                 $json = $response->json();
                 $orders = $json['data'] ?? [];
                 $meta = $json['meta'] ?? null;
+                $summary = array_merge($summary, $json['summary'] ?? []);
             }
         } catch (\Exception $e) {
         }
 
-        return view('service-orders.report', compact('orders', 'meta'));
+        return view('service-orders.report', compact('orders', 'meta', 'summary'));
     }
 
     public function batalkan(string $id)
