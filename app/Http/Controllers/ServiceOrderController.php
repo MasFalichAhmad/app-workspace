@@ -132,6 +132,9 @@ class ServiceOrderController extends Controller
 
         // save header transaksi
         $biayaJasa = (int) $serviceType->biaya_jasa;
+        $urgensi = (int) $validated['urgensi'];
+        $biayaPrioritas = ServiceOrder::hitungBiayaPrioritas($urgensi);
+
         $assignedUserId = null;
         if (auth()->user()->role === 'admin' && $request->filled('user_id')) {
             $technician = User::where('_id', $request->input('user_id'))
@@ -157,9 +160,10 @@ class ServiceOrderController extends Controller
             'tanggal_selesai' => null,
             'biaya_jasa' => $biayaJasa,
             'total_sparepart' => $totalSparepart,
-            'total_biaya' => $biayaJasa + $totalSparepart,
+            'biaya_prioritas' => $biayaPrioritas,
+            'total_biaya' => $biayaJasa + $totalSparepart + $biayaPrioritas,
             'status' => $initialStatus,
-            'urgensi' => (int) $validated['urgensi'],
+            'urgensi' => $urgensi,
             'ketersediaan_part' => (int) $validated['ketersediaan_part'],
         ]);
 
@@ -239,7 +243,7 @@ class ServiceOrderController extends Controller
         return view('service-orders.edit', compact('order', 'technicians'));
     }
 
-    /**
+/**
      * Update the specified resource in storage.
      */
     public function update(Request $request, string $id)
@@ -263,18 +267,24 @@ class ServiceOrderController extends Controller
             'user_id' => 'nullable|string',
             'status' => 'required|in:diterima,dikerjakan,selesai,diambil',
             'estimasi_selesai' => 'required|date',
-            'urgensi' => 'required|integer|in:1,3,5',
+            'urgensi' => $isAdmin ? 'required|integer|in:1,3,5' : 'nullable|integer|in:1,3,5',
             'ketersediaan_part' => 'required|integer|in:1,3,5',
         ]);
 
         $data = [
             'status' => $validated['status'],
             'estimasi_selesai' => $validated['estimasi_selesai'],
-            'urgensi' => (int) $validated['urgensi'],
             'ketersediaan_part' => (int) $validated['ketersediaan_part'],
         ];
 
         if ($isAdmin) {
+            $urgensi = (int) $validated['urgensi'];
+            $biayaPrioritas = ServiceOrder::hitungBiayaPrioritas($urgensi);
+
+            $data['urgensi'] = $urgensi;
+            $data['biaya_prioritas'] = $biayaPrioritas;
+            $data['total_biaya'] = (int) $order->biaya_jasa + (int) $order->total_sparepart + $biayaPrioritas;
+
             if ($request->filled('user_id')) {
                 $tech = User::where('_id', $request->input('user_id'))
                     ->where('role', 'teknisi')
@@ -294,6 +304,10 @@ class ServiceOrderController extends Controller
 
         if (in_array($data['status'], ['selesai', 'diambil']) && empty($order->tanggal_selesai)) {
             $data['tanggal_selesai'] = now()->toDateString();
+        }
+
+        if ($data['status'] === 'diambil' && empty($order->tanggal_diambil)) {
+            $data['tanggal_diambil'] = now()->toDateString();
         }
 
         $order->update($data);
